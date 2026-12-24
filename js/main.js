@@ -645,36 +645,14 @@
   function initContactForm() {
     const form = document.getElementById('contactForm');
     const feedbackBox = document.getElementById('formFeedback');
-    const btnFormWhatsApp = document.getElementById('btnFormWhatsApp');
+    const submitBtn = document.getElementById('submitBtn');
+    const emailBtn = document.getElementById('btnFormEmail');
 
-    if (!form) return;
-
-    // Direct WhatsApp send button from form values
-    if (btnFormWhatsApp) {
-      btnFormWhatsApp.addEventListener('click', () => {
-        const nombre = document.getElementById('nombre').value.trim();
-        const email = document.getElementById('email').value.trim();
-        const telefono = document.getElementById('telefono').value.trim();
-        const fecha = document.getElementById('fecha').value.trim();
-        const lugar = document.getElementById('lugar').value.trim();
-        const asunto = document.getElementById('asunto').value.trim();
-        const mensaje = document.getElementById('mensaje').value.trim();
-
-        let msg = `Hola Jorge, nos gustaría consultar disponibilidad para nuestra boda:%0A`;
-        if (nombre) msg += `*Nombre:* ${encodeURIComponent(nombre)}%0A`;
-        if (telefono) msg += `*Teléfono:* ${encodeURIComponent(telefono)}%0A`;
-        if (email) msg += `*Email:* ${encodeURIComponent(email)}%0A`;
-        if (fecha) msg += `*Fecha boda:* ${encodeURIComponent(fecha)}%0A`;
-        if (lugar) msg += `*Lugar:* ${encodeURIComponent(lugar)}%0A`;
-        if (asunto) msg += `*Asunto:* ${encodeURIComponent(asunto)}%0A`;
-        if (mensaje) msg += `%0A*Mensaje:* ${encodeURIComponent(mensaje)}%0A`;
-
-        window.open(`https://wa.me/34696477074?text=${msg}`, '_blank');
-      });
-    }
+    if (!form || !submitBtn || !emailBtn) return;
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (feedbackBox) feedbackBox.hidden = true;
 
       const nombre = document.getElementById('nombre');
       const email = document.getElementById('email');
@@ -738,28 +716,37 @@
 
       if (hasError) return;
 
-      // Submit feedback simulation / Formspree ready
-      const submitBtn = document.getElementById('submitBtn');
-      submitBtn.disabled = true;
-      submitBtn.querySelector('.btn-text').textContent = 'Enviando...';
+      const fecha = document.getElementById('fecha').value.trim();
+      const lugar = document.getElementById('lugar').value.trim();
+      const lines = [
+        `Hola Jorge, nos gustaría consultar disponibilidad para nuestra boda:`,
+        `Nombre: ${nombre.value.trim()}`,
+        `Teléfono: ${telefono.value.trim()}`,
+        `Email: ${email.value.trim()}`,
+        ...(fecha ? [`Fecha boda: ${fecha}`] : []),
+        ...(lugar ? [`Lugar: ${lugar}`] : []),
+        `Asunto: ${asunto.value.trim()}`,
+        '',
+        mensaje.value.trim()
+      ];
+      const byEmail = e.submitter === emailBtn;
+      const message = lines.join('\n');
+      const destination = byEmail
+        ? `mailto:miranda-producciones@hotmail.com?subject=${encodeURIComponent(asunto.value.trim().replace(/[\r\n]/g, ' '))}&body=${encodeURIComponent(lines.join('\r\n'))}`
+        : `https://wa.me/34696477074?text=${encodeURIComponent(message)}`;
 
-      setTimeout(() => {
-        submitBtn.disabled = false;
-        submitBtn.querySelector('.btn-text').textContent = 'Enviar Mensaje';
-
-        if (feedbackBox) {
-          feedbackBox.hidden = false;
-          feedbackBox.className = 'form-feedback-box success';
-          feedbackBox.innerHTML = `
-            <strong>¡Mensaje recibido con éxito!</strong><br>
-            Muchas gracias, ${nombre.value.trim()}. Nos pondremos en contacto con vosotros lo antes posible.<br>
-            Si lo preferís, también podéis escribirnos directamente por WhatsApp pulsando el botón verde.
-          `;
-        }
-
-        form.reset();
-      }, 700);
+      // Prepare only; the user must send from the chosen application.
+      if (feedbackBox) {
+        feedbackBox.hidden = false;
+        feedbackBox.textContent = byEmail
+          ? 'Revisad la consulta y pulsad Enviar en vuestra aplicación de correo. Si no se abre, utilizad el enlace directo de contacto.'
+          : 'Revisad la consulta y pulsad Enviar en WhatsApp. Todavía no se ha enviado ningún mensaje.';
+      }
+      window.location.assign(destination);
     });
+
+    submitBtn.disabled = false;
+    emailBtn.disabled = false;
   }
 
   /* ==========================================================================
